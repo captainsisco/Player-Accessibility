@@ -29,11 +29,14 @@ jobs:
           msystem: MINGW64
           update: false
           install: >-
+            git
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-liblcf
+            mingw-w64-x86_64-icu
+            mingw-w64-x86_64-expat
+            mingw-w64-x86_64-libinih
             mingw-w64-x86_64-fmt
             mingw-w64-x86_64-libpng
             mingw-w64-x86_64-pixman
@@ -58,6 +61,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DPLAYER_TARGET_PLATFORM=SDL2 \
             -DPLAYER_ENABLE_TESTS=OFF \
+            -DPLAYER_BUILD_LIBLCF=ON \
             -DPLAYER_VERSION_APPEND="$VER" > configure.log 2>&1
           status=$?
           set -e
