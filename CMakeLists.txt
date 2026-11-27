@@ -599,6 +599,8 @@ elseif(PLAYER_TARGET_PLATFORM STREQUAL "SDL2")
 		src/platform/sdl/sdl2_ui.h)
 	target_compile_definitions(${PROJECT_NAME} PUBLIC USE_SDL=2)
 
+	option(PLAYER_WINDOWS_CONSOLE "Build the Windows executable as a console application, keeping the log visible" OFF)
+
 	# SDL2 depends on some systems on SDL2::SDL2main but SDL2::SDL2 is not always a dependency of it
 	# Manually add the dependencies
 	player_find_package(NAME SDL2
@@ -606,7 +608,8 @@ elseif(PLAYER_TARGET_PLATFORM STREQUAL "SDL2")
 		TARGET SDL2::SDL2
 		REQUIRED)
 
-	if(TARGET SDL2::SDL2main)
+	# Not needed (and not usable) for a console executable, where main() is the entry point
+	if(TARGET SDL2::SDL2main AND NOT PLAYER_WINDOWS_CONSOLE)
 		target_link_libraries(${PROJECT_NAME} SDL2::SDL2main)
 	endif()
 
@@ -1188,8 +1191,6 @@ if(PLAYER_WITH_WQY)
 endif()
 
 # Executable
-option(PLAYER_WINDOWS_CONSOLE "Build the Windows executable as a console application, keeping the log visible" OFF)
-
 if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND NOT PLAYER_CONSOLE_PORT)
 	if(APPLE)
 		set(EXE_NAME "EasyRPG-Player.app")
@@ -1210,7 +1211,10 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
 	endif()
 
 	if(WIN32)
-		if(NOT PLAYER_WINDOWS_CONSOLE)
+		if(PLAYER_WINDOWS_CONSOLE)
+			# Keep main() instead of the SDL_main wrapper
+			target_compile_definitions(${EXE_NAME} PRIVATE SDL_MAIN_HANDLED)
+		else()
 			# Open console for Debug builds
 			set_target_properties(${EXE_NAME} PROPERTIES WIN32_EXECUTABLE $<$<NOT:$<CONFIG:Debug>>:TRUE>)
 		endif()
