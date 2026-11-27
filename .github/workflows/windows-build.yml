@@ -81,9 +81,12 @@ jobs:
           status=$?
           set -e
           if [ $status -ne 0 ]; then
-            grep -m 1 -B 3 -A 20 -E "error:|Error [0-9]" build.log || tail -n 60 build.log
-            msg=$(grep -m 1 -B 3 -A 20 -E "error:|Error [0-9]" build.log \
-              | sed 's/%/%25/g' | tr -d '\r' | tr '\n' '|' | cut -c1-4000)
+            tail -n 60 build.log
+            excerpt=$(grep -m 1 -B 3 -A 25 -E "error:|undefined reference|Error [0-9]" build.log || true)
+            if [ -z "$excerpt" ]; then
+              excerpt=$(tail -n 25 build.log)
+            fi
+            msg=$(printf '%s' "$excerpt" | sed 's/%/%25/g' | tr -d '\r' | tr '\n' '|' | cut -c1-4000)
             echo "::error title=Build failed::$msg"
             exit $status
           fi
