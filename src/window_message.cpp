@@ -20,6 +20,7 @@
 #include <sstream>
 #include <iterator>
 
+#include "accessibility_tts.h"
 #include "compiler.h"
 #include "input_buttons.h"
 #include "main_data.h"
@@ -84,6 +85,89 @@ void DebugLogText(const char* fmt, Args&&... args) {
 template <typename... Args>
 void DebugLogText(const char*, Args&&...) { }
 #endif
+
+/**
+ * Removes RPG Maker control codes from a message so it can be read by a screen reader.
+ *
+ * Variables and actor names are already resolved at this point, the remaining
+ * codes (\C[1], \S[2], \., \|, \!, \>, \<, \^, ...) carry no meaning when spoken.
+ */
+std::string PrepareMessageForSpeech(const std::string& message) {
+	std::string result;
+	result.reserve(message.size());
+
+	const char* iter = message.data();
+	const char* end = iter + message.size();
+
+	auto append_space = [&result]() {
+		if (!result.empty() && result.back() != ' ') {
+			result.push_back(' ');
+		}
+	};
+
+	while (iter < end) {
+		const char* token_start = iter;
+		const auto tret = Utils::TextNext(iter, end, Player::escape_char);
+		iter = tret.next;
+
+		if (EP_UNLIKELY(!tret)) {
+			continue;
+		}
+
+		if (tret.is_escape) {
+			if (tret.ch == Player::escape_char) {
+				// Escaped escape character, printed literally
+				result.append(token_start, iter);
+				continue;
+			}
+
+			// Pause commands act as word breaks
+			if (tret.ch == '.' || tret.ch == '|') {
+				append_space();
+			}
+
+			// Skip a command with parameters, e.g. \C[1], \N[1], \S[2] or \V[1]
+			if (iter < end && *iter == '[') {
+				int depth = 0;
+				while (iter < end) {
+					if (*iter == '[') {
+						++depth;
+					} else if (*iter == ']') {
+						--depth;
+						++iter;
+						if (depth <= 0) {
+							break;
+						}
+						continue;
+					}
+					++iter;
+				}
+			}
+			continue;
+		}
+
+		if (tret.is_exfont) {
+			continue;
+		}
+
+		if (tret.ch == '\n' || tret.ch == '\f') {
+			append_space();
+			continue;
+		}
+
+		if (Utils::IsControlCharacter(tret.ch)) {
+			continue;
+		}
+
+		result.append(token_start, iter);
+	}
+
+	while (!result.empty() && result.back() == ' ') {
+		result.pop_back();
+	}
+
+	return result;
+}
 } //namespace
 
 // C4428 is nonsense
@@ -193,6 +277,9 @@ void Window_Message::StartMessageProcessing(PendingMessage pm) {
 	if (text.empty() || text.back() != '\f') {
 		text.push_back('\f');
 	}
+
+	// Announce the complete message once, the gradual output below is not spoken
+	Accessibility::Speak(PrepareMessageForSpeech(text), true);
 
 	item_max = min(4, pending_message.GetNumChoices());
 
@@ -938,5 +1025,19 @@ void Window_Message::SetWait(int frames) {
 
 bool Window_Message::IsFaceEnabled() const {
 	return pending_message.IsFaceEnabled() && !Main_Data::game_system->GetMessageFaceName().empty();
+}
+
+std::string Window_Message::GetItemText(int index) const {
+	if (!pending_message.HasChoices() || index < 0 || index >= pending_message.GetNumChoices()) {
+		return {};
+	}
+
+	const auto& lines = pending_message.GetLines();
+	const int line = pending_message.GetChoiceStartLine() + index;
+	if (line < 0 || line >= static_cast<int>(lines.size())) {
+		return {};
+	}
+
+	return PrepareMessageForSpeech(lines[line]);
 }
 

@@ -91,6 +91,8 @@ public:
 	 */
 	void ReplaceCommands(std::vector<std::string> commands);
 
+	std::string GetItemText(int index) const override;
+
 protected:
 	std::vector<std::string> commands;
 	std::vector<bool> commands_enabled;

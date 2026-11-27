@@ -1,0 +1,91 @@
+name: Windows Build
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows-x64:
+    name: Windows x64
+    runs-on: windows-latest
+
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-liblcf
+            mingw-w64-x86_64-fmt
+            mingw-w64-x86_64-libpng
+            mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-freetype
+            mingw-w64-x86_64-harfbuzz
+            mingw-w64-x86_64-nlohmann-json
+            mingw-w64-x86_64-lhasa
+            mingw-w64-x86_64-mpg123
+            mingw-w64-x86_64-libsndfile
+            mingw-w64-x86_64-libvorbis
+            mingw-w64-x86_64-opusfile
+            mingw-w64-x86_64-speexdsp
+            mingw-w64-x86_64-wildmidi
+            mingw-w64-x86_64-fluidsynth
+            mingw-w64-x86_64-libxmp
+
+      - name: Compile
+        shell: msys2 {0}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          VER="(GA-x86_64, `date +%Y-%m-%d`)"
+          cmake -G Ninja -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPLAYER_TARGET_PLATFORM=SDL2 \
+            -DPLAYER_ENABLE_TESTS=OFF \
+            -DPLAYER_VERSION_APPEND="$VER"
+          cmake --build build --parallel
+
+      - name: Package
+        shell: msys2 {0}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p dist
+          cp build/Player.exe dist/
+          # Bundle the MinGW runtime and library DLLs required by Player.exe
+          ldd build/Player.exe \
+            | grep -i "/mingw64/bin/" \
+            | grep -v "not found" \
+            | awk '{ print $3 }' \
+            | sort -u \
+            | while read -r dll; do cp -n "$dll" dist/; done
+          cp COPYING dist/COPYING
+          ls -l dist
+
+      - name: Create ZIP archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/* -DestinationPath easyrpg-player-windows-x64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: easyrpg-player-windows-x64
+          path: easyrpg-player-windows-x64.zip
+          if-no-files-found: error

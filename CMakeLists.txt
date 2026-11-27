@@ -39,6 +39,8 @@ option(PLAYER_NONFREE "For commercial usage disable libraries and fonts that are
 add_library(${PROJECT_NAME} OBJECT
 	src/lcf_data.cpp
 	src/lcf/data.h
+	src/accessibility_tts.cpp
+	src/accessibility_tts.h
 	src/async_handler.cpp
 	src/async_handler.h
 	src/async_op.h
@@ -842,6 +844,8 @@ if(WIN32)
 		src/platform/windows/utils.h
 		src/platform/windows/midiout_device_win32.cpp
 		src/platform/windows/midiout_device_win32.h)
+	# Screen reader support: Tolk/NVDA are loaded at runtime, SAPI is used through COM
+	target_link_libraries(${PROJECT_NAME} "ole32")
 endif()
 
 if(APPLE)

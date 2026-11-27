@@ -199,6 +199,8 @@ protected:
 	void SetWait(int frames);
 
 	bool IsFaceEnabled() const;
+
+	std::string GetItemText(int index) const override;
 };
 
 inline const PendingMessage& Window_Message::GetPendingMessage() const {

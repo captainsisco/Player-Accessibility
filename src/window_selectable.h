@@ -20,6 +20,7 @@
 
 // Headers
 #include <functional>
+#include <string>
 #include "window_base.h"
 #include "window_help.h"
 
@@ -56,6 +57,15 @@ public:
 	 * @return Rect where the item is drawn.
 	 */
 	virtual Rect GetItemRect(int index);
+
+	/**
+	 * Returns the text of an item. Used to announce the selected item
+	 * to a screen reader.
+	 *
+	 * @param index index of item.
+	 * @return the item text, empty when the window has no text for this item.
+	 */
+	virtual std::string GetItemText(int index) const;
 
 	/**
 	 * Function called by the base UpdateHelp() implementation.

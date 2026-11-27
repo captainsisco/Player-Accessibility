@@ -31,6 +31,7 @@
 #  include <emscripten.h>
 #endif
 
+#include "accessibility_tts.h"
 #include "async_handler.h"
 #include "audio.h"
 #include "cache.h"
@@ -184,6 +185,9 @@ void Player::Init(std::vector<std::string> args) {
 #if defined(_WIN32)
 	WindowsUtils::InitMiniDumpWriter();
 #endif
+
+	// Screen reader support (Windows only, no-op elsewhere)
+	Accessibility::Init();
 
 	Output::Debug("CLI: {}", command_line);
 
@@ -439,6 +443,8 @@ void Player::Exit() {
 	auto ret = FileFinder::Root().OpenOutputStream("/tmp/message.png", std::ios_base::binary | std::ios_base::out | std::ios_base::trunc);
 	if (ret) Output::TakeScreenshot(ret);
 #endif
+	Accessibility::Quit();
+
 	Player::ResetGameObjects();
 	Font::Dispose();
 	Graphics::Quit();

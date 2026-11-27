@@ -17,12 +17,44 @@
 
 // Headers
 #include "window_selectable.h"
+#include "accessibility_tts.h"
 #include "game_system.h"
 #include "input.h"
 #include "util_macro.h"
 #include "bitmap.h"
 
 constexpr int arrow_animation_frames = 20;
+
+namespace {
+	/**
+	 * Announces index changes of a selectable window to the screen reader.
+	 * The index changes in several places of Window_Selectable::Update() and
+	 * some of them return early, so a guard keeps the announcement in one spot.
+	 */
+	class SelectionAnnouncer {
+	public:
+		explicit SelectionAnnouncer(const Window_Selectable& win) :
+			window(win), old_index(win.GetIndex()) {}
+
+		~SelectionAnnouncer() {
+			const int new_index = window.GetIndex();
+			if (new_index >= 0 && new_index != old_index) {
+				const std::string text = window.GetItemText(new_index);
+				if (!text.empty()) {
+					Accessibility::Speak(text, true);
+				}
+			}
+		}
+
+	private:
+		const Window_Selectable& window;
+		int old_index;
+	};
+}
+
+std::string Window_Selectable::GetItemText(int) const {
+	return {};
+}
 
 // Constructor
 Window_Selectable::Window_Selectable(int ix, int iy, int iwidth, int iheight) :
@@ -41,11 +73,19 @@ int Window_Selectable::GetIndex() const {
 	return index;
 }
 void Window_Selectable::SetIndex(int nindex) {
+	const int old_index = index;
 	index = min(nindex, item_max - 1);
 	if (active && help_window != NULL) {
 		UpdateHelp();
 	}
 	UpdateCursorRect();
+
+	if (index >= 0 && index != old_index) {
+		const std::string text = GetItemText(index);
+		if (!text.empty()) {
+			Accessibility::Speak(text, true);
+		}
+	}
 }
 int Window_Selectable::GetColumnMax() const {
 	return column_max;
@@ -133,6 +173,8 @@ void Window_Selectable::UpdateArrows() {
 
 // Update
 void Window_Selectable::Update() {
+	SelectionAnnouncer announce(*this);
+
 	Window_Base::Update();
 	if (active && item_max > 0 && index >= 0) {
 		if (scroll_dir != 0) {

@@ -79,6 +79,13 @@ void Window_Command::SetItemText(unsigned index, std::string_view text) {
 	}
 }
 
+std::string Window_Command::GetItemText(int index) const {
+	if (index < 0 || index >= static_cast<int>(commands.size())) {
+		return {};
+	}
+	return commands[index];
+}
+
 void Window_Command::ReplaceCommands(std::vector<std::string> in_commands) {
 	commands = std::move(in_commands);
 	commands_enabled.clear();
