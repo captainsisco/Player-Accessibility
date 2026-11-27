@@ -40,13 +40,11 @@ jobs:
             mingw-w64-x86_64-freetype
             mingw-w64-x86_64-harfbuzz
             mingw-w64-x86_64-nlohmann-json
-            mingw-w64-x86_64-lhasa
             mingw-w64-x86_64-mpg123
             mingw-w64-x86_64-libsndfile
             mingw-w64-x86_64-libvorbis
             mingw-w64-x86_64-opusfile
             mingw-w64-x86_64-speexdsp
-            mingw-w64-x86_64-wildmidi
             mingw-w64-x86_64-fluidsynth
             mingw-w64-x86_64-libxmp
 
@@ -67,12 +65,11 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           mkdir -p dist
-          cp build/Player.exe dist/
+          # CMake names the target easyrpg-player; ship it as Player.exe
+          cp build/easyrpg-player.exe dist/Player.exe
           # Bundle the MinGW runtime and library DLLs required by Player.exe
-          ldd build/Player.exe \
-            | grep -i "/mingw64/bin/" \
-            | grep -v "not found" \
-            | awk '{ print $3 }' \
+          ldd build/easyrpg-player.exe \
+            | grep -o "/mingw64/bin/[^ ]*\.dll" \
             | sort -u \
             | while read -r dll; do cp -n "$dll" dist/; done
           cp COPYING dist/COPYING
