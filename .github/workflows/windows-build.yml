@@ -48,17 +48,41 @@ jobs:
             mingw-w64-x86_64-fluidsynth
             mingw-w64-x86_64-libxmp
 
-      - name: Compile
+      - name: Configure
         shell: msys2 {0}
         run: |
           cd "$GITHUB_WORKSPACE"
-          VER="(GA-x86_64, `date +%Y-%m-%d`)"
+          VER="(GA-x86_64, $(date +%Y-%m-%d))"
+          set +e
           cmake -G Ninja -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DPLAYER_TARGET_PLATFORM=SDL2 \
             -DPLAYER_ENABLE_TESTS=OFF \
-            -DPLAYER_VERSION_APPEND="$VER"
-          cmake --build build --parallel
+            -DPLAYER_VERSION_APPEND="$VER" > configure.log 2>&1
+          status=$?
+          set -e
+          if [ $status -ne 0 ]; then
+            tail -n 60 configure.log
+            msg=$(sed 's/%/%25/g' configure.log | tr -d '\r' | tr '\n' '|' | cut -c1-4000)
+            echo "::error title=Configure failed::$msg"
+            exit $status
+          fi
+
+      - name: Build
+        shell: msys2 {0}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          set +e
+          cmake --build build --parallel > build.log 2>&1
+          status=$?
+          set -e
+          if [ $status -ne 0 ]; then
+            grep -m 1 -B 3 -A 20 -E "error:|Error [0-9]" build.log || tail -n 60 build.log
+            msg=$(grep -m 1 -B 3 -A 20 -E "error:|Error [0-9]" build.log \
+              | sed 's/%/%25/g' | tr -d '\r' | tr '\n' '|' | cut -c1-4000)
+            echo "::error title=Build failed::$msg"
+            exit $status
+          fi
 
       - name: Package
         shell: msys2 {0}
