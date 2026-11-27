@@ -1188,6 +1188,8 @@ if(PLAYER_WITH_WQY)
 endif()
 
 # Executable
+option(PLAYER_WINDOWS_CONSOLE "Build the Windows executable as a console application, keeping the log visible" OFF)
+
 if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND NOT PLAYER_CONSOLE_PORT)
 	if(APPLE)
 		set(EXE_NAME "EasyRPG-Player.app")
@@ -1208,8 +1210,10 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
 	endif()
 
 	if(WIN32)
-		# Open console for Debug builds
-		set_target_properties(${EXE_NAME} PROPERTIES WIN32_EXECUTABLE $<$<NOT:$<CONFIG:Debug>>:TRUE>)
+		if(NOT PLAYER_WINDOWS_CONSOLE)
+			# Open console for Debug builds
+			set_target_properties(${EXE_NAME} PROPERTIES WIN32_EXECUTABLE $<$<NOT:$<CONFIG:Debug>>:TRUE>)
+		endif()
 
 		# Add resources
 		string(REPLACE "." "," RC_VERSION ${PROJECT_VERSION})

@@ -62,6 +62,7 @@ jobs:
             -DPLAYER_TARGET_PLATFORM=SDL2 \
             -DPLAYER_ENABLE_TESTS=OFF \
             -DPLAYER_BUILD_LIBLCF=ON \
+            -DPLAYER_WINDOWS_CONSOLE=ON \
             -DPLAYER_VERSION_APPEND="$VER" > configure.log 2>&1
           status=$?
           set -e
