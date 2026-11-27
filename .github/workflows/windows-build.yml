@@ -98,9 +98,15 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           mkdir -p dist
           # On Windows CMake names the output Player.exe
-          exe=$(ls build/Player.exe build/easyrpg-player.exe 2>/dev/null | head -n 1)
+          exe=""
+          for candidate in build/Player.exe build/easyrpg-player.exe; do
+            if [ -f "$candidate" ]; then
+              exe="$candidate"
+              break
+            fi
+          done
           if [ -z "$exe" ]; then
-            echo "No Player executable found in build/"
+            echo "::error title=Package failed::No Player executable found in build/"
             ls -l build
             exit 1
           fi
