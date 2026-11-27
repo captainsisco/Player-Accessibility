@@ -97,10 +97,16 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           mkdir -p dist
-          # CMake names the target easyrpg-player; ship it as Player.exe
-          cp build/easyrpg-player.exe dist/Player.exe
+          # On Windows CMake names the output Player.exe
+          exe=$(ls build/Player.exe build/easyrpg-player.exe 2>/dev/null | head -n 1)
+          if [ -z "$exe" ]; then
+            echo "No Player executable found in build/"
+            ls -l build
+            exit 1
+          fi
+          cp "$exe" dist/Player.exe
           # Bundle the MinGW runtime and library DLLs required by Player.exe
-          ldd build/easyrpg-player.exe \
+          ldd "$exe" \
             | grep -o "/mingw64/bin/[^ ]*\.dll" \
             | sort -u \
             | while read -r dll; do cp -n "$dll" dist/; done
