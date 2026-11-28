@@ -51,6 +51,19 @@ Window_Settings::Window_Settings(int ix, int iy, int iwidth, int iheight) :
 	column_max = 1;
 }
 
+std::string Window_Settings::GetItemText(int index) const {
+	const auto& options = GetFrame().options;
+	if (index < 0 || index >= static_cast<int>(options.size())) {
+		return {};
+	}
+
+	const Option& option = options[index];
+	if (option.value_text.empty()) {
+		return option.text;
+	}
+	return option.text + " " + option.value_text;
+}
+
 void Window_Settings::DrawOption(int index) {
 	Rect rect = GetItemRect(index);
 	contents->ClearRect(rect);
@@ -109,7 +122,7 @@ void Window_Settings::RestorePosition() {
 	auto mode = GetFrame().uimode;
 	if (mode != eNone) {
 		auto& mem = memory[mode - 1];
-		index = mem.index;
+		SetIndex(mem.index);
 		SetTopRow(mem.top_row);
 	}
 }

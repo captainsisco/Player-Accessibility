@@ -121,6 +121,15 @@ public:
 	 */
 	void DrawOption(int index);
 
+	/**
+	 * Returns the text of an option, including its current value, so it can be
+	 * announced by a screen reader.
+	 *
+	 * @param index index of the option.
+	 * @return the option text, empty when there is no such option.
+	 */
+	std::string GetItemText(int index) const override;
+
 	Window_Help* help_window2 = nullptr;
 	RangeConfigParam<int> font_size { "<Font Size>", "Font size to use. Not supported for the built-in font.", "", "", 12, 6, 16};
 private:
