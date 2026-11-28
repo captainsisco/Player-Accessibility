@@ -134,13 +134,13 @@ jobs:
           if-no-files-found: error
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: latest
+          name: Latest Windows build
           files: easyrpg-player-windows-x64.zip
-          generate_release_notes: true
           body: |
-            Windows x64 build of EasyRPG Player with screen-reader (TTS) accessibility support (Tolk / NVDA Controller Client / SAPI fallback).
+            Latest Windows x64 build of EasyRPG Player with screen-reader (TTS) accessibility support (Tolk / NVDA Controller Client / SAPI fallback).
 
             Download `easyrpg-player-windows-x64.zip`, extract it and run `Player.exe` next to your game's `RPG_RT.exe` (or pass the game path).
         env:
